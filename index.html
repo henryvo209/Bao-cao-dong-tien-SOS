@@ -11,7 +11,10 @@ button.chinh{background:#1a7f37;color:#fff;border-color:#1a7f37;font-weight:600}
 .file select{padding:6px} .canchon{background:#fff3b0} .x{padding:4px 9px}
 label{margin-right:12px} input[type=date]{padding:5px}
 #canhBao{color:#a15c00;font-size:13px;margin:8px 0}
-table{border-collapse:collapse;width:100%;margin-bottom:18px;font-size:14px} td{border:1px solid #888;padding:3px 6px}
+table{border-collapse:collapse;width:100%;margin-bottom:18px;font-size:14px}
+table.bc{width:auto} table.bc td.mt{white-space:nowrap} tr.cach td{border:none;height:12px;padding:0} tr.cam td.trong{border:none}
+table.bc td.chuadich{background:#f4cccc} table.bc [contenteditable]:hover{background:#eef6ff;cursor:text} table.bc [contenteditable]:focus{outline:2px solid #2b7de9;background:#fff}
+#tieuDeBC{margin:14px 0 8px;font-size:18px} td{border:1px solid #888;padding:3px 6px}
 td.so{text-align:right;width:120px} td.ngay{width:88px} tr.dau td{font-weight:700;text-align:center;background:#ffff00} tr.dau td.xanh{background:#d9ead3} tr.dau td.ngay{background:#fff}
 tr.cam td.so{background:#fce4d6} tr.cam td:first-child,tr.cam td:nth-child(2){border:none}
 input.chuadich{width:100%;box-sizing:border-box;background:#f4cccc;border:1px solid #c66;padding:2px 4px}
@@ -23,8 +26,8 @@ small{color:#666}
 <details class="hop" open><summary><b>Hướng dẫn sử dụng (3 bước)</b></summary>
 <ol>
 <li><b>Nạp file:</b> bấm "Chọn file sao kê…" rồi chọn <u>tất cả các file cùng lúc</u> (giữ <kbd>Ctrl</kbd> bấm từng file, hoặc <kbd>Ctrl</kbd>+<kbd>A</kbd>), hoặc kéo thả cả loạt vào khung. Có thể nạp thêm bất cứ lúc nào. Dùng file Excel (.xlsx) tải từ ngân hàng, không sửa gì.</li>
-<li><b>Chọn tài khoản cho từng file:</b> mỗi file hiện ngày giao dịch và số dư cuối để anh/chị nhận ra đúng tài khoản (SOS HANOI, SOS HCM, KSW, LIME). File MB tự nhận là LIME. Chọn kỳ báo cáo (mặc định thứ Hai → ngày mới nhất), bấm <b>Dịch &amp; tạo báo cáo</b>.</li>
-<li><b>Lấy kết quả:</b> bấm <b>Tải Excel</b> hoặc <b>Sao chép bảng</b> để dán vào mail. Dòng ô <span style="background:#f4cccc">đỏ</span> là câu chưa biết dịch: gõ tiếng Anh rồi nhấn Enter &ndash; app <b>tự học và nhớ</b> cho lần sau (các dòng giống nhau cũng tự cập nhật).</li>
+<li><b>Kiểm tra tài khoản từng file:</b> app <b>tự chọn theo tên file</b> (tên có chữ HANOI/HN, HCM, KSW hoặc LIME; file MB tự là LIME). File nào ô chọn còn vàng thì chọn tay &ndash; dựa vào ngày giao dịch và số dư cuối hiện bên dưới tên file. Chọn kỳ báo cáo (mặc định thứ Hai → ngày mới nhất), bấm <b>Dịch &amp; tạo báo cáo</b>.</li>
+<li><b>Lấy kết quả:</b> <b>bấm vào ô bất kỳ để sửa</b> (diễn giải, ngày, số tiền &ndash; Remain tự tính lại), nhấn Enter để xong. Ô <span style="background:#f4cccc">đỏ</span> là câu chưa biết dịch: sửa xong app <b>tự học và nhớ</b> cho lần sau. Rồi bấm <b>Chụp ảnh báo cáo</b> (dán Ctrl+V vào Zalo/mail) hoặc <b>Tải Excel</b>.</li>
 </ol>
 <p><small>Dùng trên Chrome hoặc Edge (máy tính hoặc điện thoại), không cài đặt. Sao kê không rời khỏi máy. Câu dạy dịch được lưu vào <b>từ điển chung</b> trên mạng, ai dùng app cũng tự có, không cần nạp gì.</small></p>
 </details>
@@ -40,8 +43,9 @@ small{color:#666}
 
 <div id="canhBao"></div>
 <div id="ketQua" hidden>
-  <p><button class="chinh" id="taiExcel">Tải Excel (.xlsx)</button> <button id="copy">Sao chép bảng</button>
-  <small> Ô đỏ = chưa có trong từ điển: gõ tiếng Anh rồi Enter, app nhớ cho lần sau.</small></p>
+  <p><button class="chinh" id="taiExcel">Tải Excel (.xlsx)</button> <button class="chinh" id="chupAnh">📷 Chụp ảnh báo cáo</button> <button id="taiAnh">Tải ảnh (.png)</button>
+  <small> Bấm vào ô bất kỳ để sửa, Enter để xong. Ô đỏ = chưa biết dịch.</small></p>
+  <h3 id="tieuDeBC"></h3>
   <div id="bang"></div>
 </div>
 
@@ -221,13 +225,40 @@ async function docFileExcel(arrayBuffer) {
   return rows;
 }
 
+// ---- Đoán tài khoản theo tên file (và nội dung nếu tên không rõ) ----
+function doanTaiKhoan(tenFile, parsed) {
+  const t = ' ' + khongDau(tenFile).replace(/[^A-Z0-9]+/g, ' ') + ' ';
+  if (/ KSW /.test(t)) return 'KSW';
+  if (/LIME|689976868/.test(t)) return 'LIME';
+  if (/HCM|HO ?CHI ?MINH|SAI ?GON| SG /.test(t)) return 'SOS HCM';
+  if (/HA ?NOI| HN /.test(t)) return 'SOS HANOI';
+  if (parsed && parsed.bank === 'MB') return 'LIME';            // MB trong 4 TK chỉ có LIME
+  if (parsed && parsed.ds.length) {                              // file SHB của KSW ghi "KSW" trong nội dung
+    const ksw = parsed.ds.filter(g => /\bKSW\b/.test(khongDau(g.noiDung))).length;
+    if (ksw / parsed.ds.length >= 0.2) return 'KSW';
+  }
+  return '';
+}
+const tieuDeBC = (tu, den) => `Cash flow table from ${fmtNgay(tu)} to ${fmtNgay(den)}`;
+function tinhLai(kq) {   // sau khi sửa số tiền: tính lại thu, chi, số dư cuối
+  kq.thu = kq.giaoDich.reduce((s, g) => s + g.co, 0);
+  kq.chi = kq.giaoDich.reduce((s, g) => s + g.no, 0);
+  kq.cuoiKy = kq.dauKy + kq.thu - kq.chi;
+}
+
 // ---- Xuất Excel theo ảnh mẫu ----
-async function taoExcel(ketQua) {
+async function taoExcel(ketQua, tieuDe) {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Report');
-  ws.columns = [{ width: 12 }, { width: 70 }, { width: 16 }, { width: 16 }];
+  const dai = Math.max(15, ...ketQua.flatMap(({ ten, kq }) => [ten.length, ...kq.giaoDich.map(g => String(g.moTa).length)]));
+  ws.columns = [{ width: 12 }, { width: Math.min(dai + 3, 150) }, { width: 16 }, { width: 16 }];   // cột diễn giải vừa dòng dài nhất
   const vien = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
   const fill = c => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + c } });
+  if (tieuDe) {
+    const r0 = ws.addRow([tieuDe]); ws.mergeCells(r0.number, 1, r0.number, 4);
+    r0.getCell(1).font = { bold: true, size: 14 }; r0.getCell(1).alignment = { horizontal: 'center' };
+    ws.addRow([]);
+  }
   ketQua.forEach(({ ten, kq }, idx) => {
     if (idx) ws.addRow([]);
     let r = ws.addRow([null, ten, 'Expense', 'Income']);
@@ -248,7 +279,7 @@ async function taoExcel(ketQua) {
   return wb.xlsx.writeBuffer();
 }
 
-if (typeof module !== 'undefined') module.exports = { mau, dich, docSaoKe, parseTuDien, xuLyTaiKhoan, docFileExcel, taoExcel, TAI_KHOAN, fmtNgay, ngay };
+if (typeof module !== 'undefined') module.exports = { doanTaiKhoan, tieuDeBC, tinhLai, mau, dich, docSaoKe, parseTuDien, xuLyTaiKhoan, docFileExcel, taoExcel, TAI_KHOAN, fmtNgay, ngay };
 
 // ===== GIAO DIỆN =====
 if (typeof document !== 'undefined') (function () {
@@ -257,7 +288,7 @@ if (typeof document !== 'undefined') (function () {
   let tuDienCsv = localStorage.getItem('nh_tudien') || TU_DIEN_MAC_DINH;
   $('tuDien').value = tuDienCsv;
   const files = [];          // {ten, bank, parsed, tk}
-  let ketQua = [], nhatKyCuoi = [];
+  let ketQua = [], nhatKyCuoi = [], kyTu = 0, kyDen = 0;
   const luuHoc = () => { localStorage.setItem('nh_tay', JSON.stringify(luu)); veHoc(); };
 
   // ---- Đồng bộ từ điển chung (Google Sheet qua Apps Script; bản sao lưu trên GitHub) ----
@@ -302,8 +333,7 @@ if (typeof document !== 'undefined') (function () {
     return Promise.all([...list].map(async f => {
       try {
         const parsed = docSaoKe(await docFileExcel(await f.arrayBuffer()));
-        let tk = '';
-        if (parsed.bank === 'MB') tk = 'LIME';           // MB trong 4 TK chỉ có LIME
+        let tk = doanTaiKhoan(f.name, parsed);           // tự chọn theo tên file
         const cu = files.findIndex(x => x.ten === f.name && x.parsed.ds.length === parsed.ds.length);
         if (cu >= 0) { tk = files[cu].tk || tk; files.splice(cu, 1); }   // nhập trùng -> thay file cũ
         files.push({ ten: f.name, parsed, tk, taiNgay: f.lastModified });
@@ -346,7 +376,7 @@ if (typeof document !== 'undefined') (function () {
     if (!$('tu').value || !$('den').value) return alert('Chọn kỳ báo cáo (từ ngày / đến ngày).');
     const tu = ngay($('tu').value.split('-').reverse().join('/')), den = ngay($('den').value.split('-').reverse().join('/'));
     const tuDien = parseTuDien(tuDienCsv);
-    ketQua = []; const nhatKy = [];
+    ketQua = []; const nhatKy = []; kyTu = tu; kyDen = den;
     for (const ten of TAI_KHOAN) {
       const fs = files.filter(f => f.tk === ten);
       if (fs.length > 1) nhatKy.push(`⚠ ${ten} có ${fs.length} file – chỉ dùng file cuối: ${fs[fs.length - 1].ten}`);
@@ -363,34 +393,95 @@ if (typeof document !== 'undefined') (function () {
 
   function veKetQua(nhatKy) {
     $('canhBao').innerHTML = nhatKy.map(x => `<div>${x}</div>`).join('');
-    const t = $('bang'); t.innerHTML = '';
+    $('tieuDeBC').textContent = tieuDeBC(kyTu, kyDen);
+    const tb = document.createElement('table'); tb.className = 'bc';
+    const oMoTa = [];                                    // [g, td] để cập nhật các dòng giống nhau
+    const sua = (td, xuLy) => {                          // biến 1 ô thành ô sửa được
+      td.contentEditable = 'true'; td.spellcheck = false;
+      td.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); td.blur(); } };
+      td.onblur = () => xuLy(td.textContent.trim());
+    };
     ketQua.forEach(({ ten, kq }, bi) => {
-      const tb = document.createElement('table');
-      tb.innerHTML = `<tr class="dau"><td class="ngay"></td><td class="ten">${ten}</td><td class="so xanh">Expense</td><td class="so xanh">Income</td></tr>`;
+      if (bi) tb.insertAdjacentHTML('beforeend', '<tr class="cach"><td colspan="4"></td></tr>');
+      tb.insertAdjacentHTML('beforeend', `<tr class="dau"><td class="ngay"></td><td class="ten">${ten}</td><td class="so xanh">Expense</td><td class="so xanh">Income</td></tr>`);
+      const remain = document.createElement('td'); remain.className = 'so'; remain.innerHTML = `<b>${fmtSo(kq.cuoiKy)}</b>`;
+      const capNhatRemain = () => { tinhLai(kq); remain.innerHTML = `<b>${fmtSo(kq.cuoiKy)}</b>`; };
       kq.giaoDich.forEach(g => {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td class="ngay">${fmtNgay(g.ngay)}</td><td class="mt"></td><td class="so">${g.no ? fmtSo(g.no) : ''}</td><td class="so">${g.co ? fmtSo(g.co) : ''}</td>`;
-        const td = tr.children[1];
-        if (g.daDich) td.textContent = g.moTa;
-        else {
-          const inp = document.createElement('input'); inp.value = g.moTa; inp.className = 'chuadich';
-          inp.title = 'Chưa biết dịch – gõ tiếng Anh rồi nhấn Enter, app sẽ nhớ cho lần sau';
-          inp.onchange = () => {
-            const v = inp.value.trim(); if (!v) return;
-            const m = mau(g.noiDung); luu[m] = v; luuHoc(); gui({ action: 'hoc', mau: m, en: v });   // học + gửi lên từ điển chung
-            ketQua.forEach(k => k.kq.giaoDich.forEach(x => { if (!x.daDich && mau(x.noiDung) === m) { x.moTa = v; x.daDich = true; } }));
-            veKetQua(nhatKyCuoi);                                      // các dòng giống nhau tự cập nhật
-          };
-          td.append(inp);
-        }
+        tr.innerHTML = '<td class="ngay"></td><td class="mt"></td><td class="so"></td><td class="so"></td>';
+        const [tdN, tdM, tdNo, tdCo] = tr.children;
+        tdN.textContent = fmtNgay(g.ngay); tdM.textContent = g.moTa;
+        tdNo.textContent = g.no ? fmtSo(g.no) : ''; tdCo.textContent = g.co ? fmtSo(g.co) : '';
+        if (!g.daDich) { tdM.classList.add('chuadich'); tdM.title = 'Chưa biết dịch – sửa rồi nhấn Enter, app sẽ nhớ cho lần sau'; }
+        oMoTa.push([g, tdM]);
+        sua(tdN, v => { try { g.ngay = ngay(v); } catch (e) { /* sai định dạng -> giữ ngày cũ */ } tdN.textContent = fmtNgay(g.ngay); });
+        sua(tdM, v => {
+          if (!v || (v === g.moTa && g.daDich)) { tdM.textContent = g.moTa; return; }
+          g.moTa = v; g.daDich = true; tdM.classList.remove('chuadich');
+          const m = mau(g.noiDung);
+          if (m.length >= 6) {                           // học: lưu theo mẫu câu + áp cho các dòng giống hệt
+            luu[m] = v; luuHoc(); gui({ action: 'hoc', mau: m, en: v });
+            oMoTa.forEach(([x, td]) => { if (x !== g && mau(x.noiDung) === m) { x.moTa = v; x.daDich = true; td.textContent = v; td.classList.remove('chuadich'); } });
+          }
+        });
+        const suaSo = (td, truong) => sua(td, v => {
+          let n = 0; try { n = so(v) || 0; } catch (e) { n = g[truong]; }
+          if (isNaN(n)) n = g[truong];
+          g[truong] = n; td.textContent = n ? fmtSo(n) : ''; capNhatRemain();
+        });
+        suaSo(tdNo, 'no'); suaSo(tdCo, 'co');
         tb.append(tr);
       });
       if (!kq.giaoDich.length) tb.insertAdjacentHTML('beforeend', '<tr><td class="ngay"></td><td class="mt">no thing change</td><td class="so"></td><td class="so"></td></tr>');
-      tb.insertAdjacentHTML('beforeend', `<tr class="cam"><td></td><td></td><td class="so"><b>Remain</b></td><td class="so"><b>${fmtSo(kq.cuoiKy)}</b></td></tr>`);
-      t.append(tb);
+      const trR = document.createElement('tr'); trR.className = 'cam';
+      trR.innerHTML = '<td class="trong"></td><td class="trong"></td><td class="so"><b>Remain</b></td>'; trR.append(remain);
+      tb.append(trR);
     });
+    $('bang').innerHTML = ''; $('bang').append(tb);
     $('ketQua').hidden = false;
   }
+
+  // ---- Chụp báo cáo thành ảnh (vẽ lại bảng lên canvas, không cần thư viện) ----
+  function veAnh() {
+    const S = 2, F = '14px Segoe UI, Arial, sans-serif', FB = 'bold 14px Segoe UI, Arial, sans-serif';
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    const do_ = (t, f) => { x.font = f; return x.measureText(t).width; };
+    const tat = ketQua.flatMap(k => k.kq.giaoDich);
+    const wN = do_('00/00/0000', F) + 16;
+    const wM = Math.max(200, ...ketQua.map(k => do_(k.ten, FB)), ...tat.map(g => do_(g.moTa, F))) + 16;
+    const wS = Math.max(do_('Expense', FB), ...tat.map(g => do_(fmtSo(Math.max(g.no, g.co)), F)),
+      ...ketQua.map(k => do_(fmtSo(k.kq.cuoiKy), FB)), do_('Remain', FB)) + 20;
+    const W = [wN, wM, wS, wS], H = 26, PAD = 16, GAP = 14, TD = 40;
+    const rong = W.reduce((a, b) => a + b, 0) + PAD * 2;
+    const soDong = ketQua.reduce((s, k) => s + 2 + Math.max(1, k.kq.giaoDich.length), 0);
+    const cao = PAD * 2 + TD + soDong * H + GAP * Math.max(0, ketQua.length - 1);
+    c.width = rong * S; c.height = cao * S; x.scale(S, S);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, rong, cao); x.textBaseline = 'middle';
+    x.fillStyle = '#000'; x.font = 'bold 18px Segoe UI, Arial, sans-serif'; x.textAlign = 'center';
+    x.fillText(tieuDeBC(kyTu, kyDen), rong / 2, PAD + 14);
+    let y = PAD + TD;
+    const o = (cot, text, { nen, dam, canh = 'left', vien = true } = {}) => {
+      const x0 = PAD + W.slice(0, cot).reduce((a, b) => a + b, 0), w = W[cot];
+      if (nen) { x.fillStyle = nen; x.fillRect(x0, y, w, H); }
+      if (vien) { x.strokeStyle = '#888'; x.lineWidth = 1; x.strokeRect(x0 + 0.5, y + 0.5, w, H); }
+      if (text) { x.fillStyle = '#000'; x.font = dam ? FB : F; x.textAlign = canh;
+        x.fillText(text, canh === 'left' ? x0 + 8 : canh === 'right' ? x0 + w - 8 : x0 + w / 2, y + H / 2 + 1); }
+    };
+    ketQua.forEach(({ ten, kq }, bi) => {
+      if (bi) y += GAP;
+      o(0, ''); o(1, ten, { nen: '#ffff00', dam: true, canh: 'center' });
+      o(2, 'Expense', { nen: '#d9ead3', dam: true, canh: 'center' }); o(3, 'Income', { nen: '#d9ead3', dam: true, canh: 'center' }); y += H;
+      if (!kq.giaoDich.length) { o(0, ''); o(1, 'no thing change'); o(2, ''); o(3, ''); y += H; }
+      kq.giaoDich.forEach(g => {
+        o(0, fmtNgay(g.ngay)); o(1, g.moTa, g.daDich ? {} : { nen: '#f4cccc' });
+        o(2, g.no ? fmtSo(g.no) : '', { canh: 'right' }); o(3, g.co ? fmtSo(g.co) : '', { canh: 'right' }); y += H;
+      });
+      o(2, 'Remain', { nen: '#fce4d6', dam: true, canh: 'right' }); o(3, fmtSo(kq.cuoiKy), { nen: '#fce4d6', dam: true, canh: 'right' }); y += H;
+    });
+    return c;
+  }
+  const tenAnh = () => `Cash_flow_${fmtNgay(kyTu).replace(/\//g, '-')}_to_${fmtNgay(kyDen).replace(/\//g, '-')}.png`;
+  function taiAnh(blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = tenAnh(); a.click(); }
 
   function veHoc() {
     const ks = Object.keys(luu); $('soHoc').textContent = ks.length;
@@ -404,15 +495,23 @@ if (typeof document !== 'undefined') (function () {
   taiTuDienChung();
 
   $('taiExcel').onclick = async () => {
-    const buf = await taoExcel(ketQua);
+    if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
+    const buf = await taoExcel(ketQua, tieuDeBC(kyTu, kyDen));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     a.download = `Bao_cao_tuan_${$('tu').value}_den_${$('den').value}.xlsx`; a.click();
   };
-  $('copy').onclick = () => {
-    const r = document.createRange(); r.selectNode($('bang')); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-    document.execCommand('copy'); s.removeAllRanges(); $('copy').textContent = 'Đã sao chép ✓'; setTimeout(() => $('copy').textContent = 'Sao chép bảng', 1500);
+  $('chupAnh').onclick = async () => {
+    if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();   // lưu ô đang sửa
+    const blob = await new Promise(r => veAnh().toBlob(r, 'image/png'));
+    const nut = $('chupAnh'), cu = nut.textContent;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      nut.textContent = 'Đã chụp ✓ – dán (Ctrl+V) vào Zalo / mail';
+    } catch (e) { taiAnh(blob); nut.textContent = 'Đã tải ảnh về máy ✓'; }
+    setTimeout(() => nut.textContent = cu, 2500);
   };
+  $('taiAnh').onclick = () => veAnh().toBlob(taiAnh, 'image/png');
 })();
 </script>
 </body></html>
