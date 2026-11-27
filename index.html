@@ -14,7 +14,9 @@ label{margin-right:12px} input[type=date]{padding:5px}
 table{border-collapse:collapse;width:100%;margin-bottom:18px;font-size:14px}
 table.bc{width:auto} table.bc td.mt{white-space:nowrap} tr.cach td{border:none;height:12px;padding:0} tr.cam td.trong{border:none}
 table.bc td.chuadich{background:#f4cccc} table.bc [contenteditable]:hover{background:#eef6ff;cursor:text} table.bc [contenteditable]:focus{outline:2px solid #2b7de9;background:#fff}
-#tieuDeBC{margin:14px 0 8px;font-size:18px} td{border:1px solid #888;padding:3px 6px}
+#tieuDeBC{margin:14px 0 8px;font-size:18px}
+#thongBao{position:fixed;left:50%;top:24px;transform:translateX(-50%);color:#fff;padding:14px 22px;border-radius:10px;font-size:16px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .25s;z-index:99}
+#thongBao.hien{opacity:1} td{border:1px solid #888;padding:3px 6px}
 td.so{text-align:right;width:120px} td.ngay{width:88px} tr.dau td{font-weight:700;text-align:center;background:#ffff00} tr.dau td.xanh{background:#d9ead3} tr.dau td.ngay{background:#fff}
 tr.cam td.so{background:#fce4d6} tr.cam td:first-child,tr.cam td:nth-child(2){border:none}
 input.chuadich{width:100%;box-sizing:border-box;background:#f4cccc;border:1px solid #c66;padding:2px 4px}
@@ -43,9 +45,10 @@ small{color:#666}
 
 <div id="canhBao"></div>
 <div id="ketQua" hidden>
-  <p><button class="chinh" id="taiExcel">Tải Excel (.xlsx)</button> <button class="chinh" id="chupAnh">📷 Chụp ảnh báo cáo</button> <button id="taiAnh">Tải ảnh (.png)</button>
+  <p><button class="chinh" id="taiExcel">Tải Excel (.xlsx)</button> <button class="chinh" id="chupAnh">📷 Chụp &amp; copy ảnh báo cáo</button> <button id="taiAnh">Tải ảnh (.png)</button>
   <small> Bấm vào ô bất kỳ để sửa, Enter để xong. Ô đỏ = chưa biết dịch.</small></p>
   <h3 id="tieuDeBC"></h3>
+  <div id="thongBao"></div>
   <div id="bang"></div>
 </div>
 
@@ -480,6 +483,10 @@ if (typeof document !== 'undefined') (function () {
     });
     return c;
   }
+  function baoTin(t, mau) {   // thông báo nổi giữa màn hình, tự ẩn sau 3 giây
+    const d = $('thongBao'); d.textContent = t; d.style.background = mau; d.classList.add('hien');
+    clearTimeout(baoTin.h); baoTin.h = setTimeout(() => d.classList.remove('hien'), 3000);
+  }
   const tenAnh = () => `Cash_flow_${fmtNgay(kyTu).replace(/\//g, '-')}_to_${fmtNgay(kyDen).replace(/\//g, '-')}.png`;
   function taiAnh(blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = tenAnh(); a.click(); }
 
@@ -504,12 +511,13 @@ if (typeof document !== 'undefined') (function () {
   $('chupAnh').onclick = async () => {
     if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();   // lưu ô đang sửa
     const blob = await new Promise(r => veAnh().toBlob(r, 'image/png'));
-    const nut = $('chupAnh'), cu = nut.textContent;
     try {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      nut.textContent = 'Đã chụp ✓ – dán (Ctrl+V) vào Zalo / mail';
-    } catch (e) { taiAnh(blob); nut.textContent = 'Đã tải ảnh về máy ✓'; }
-    setTimeout(() => nut.textContent = cu, 2500);
+      baoTin('✅ Đã copy ảnh báo cáo! Dán (Ctrl+V) vào Zalo, mail, Word… ở bất kỳ đâu.', '#1a7f37');
+    } catch (e) {
+      taiAnh(blob);
+      baoTin('⚠ Trình duyệt không cho copy ảnh – đã tải ảnh về máy (thư mục Downloads) thay thế.', '#a15c00');
+    }
   };
   $('taiAnh').onclick = () => veAnh().toBlob(taiAnh, 'image/png');
 })();
