@@ -1,4 +1,20 @@
 {
- "hoc": {},
+ "hoc": {
+  "COMMISION # # ONTARIO INC": "SOS Canada send to Viet Nam",
+  "CONG TY CO PHAN KSW #": "Salary Nov",
+  "CONG TY CO PHAN STU VIEW OVERSEAS SERVICE #": "Salary Nov",
+  "CREDIT PAYMENT BY USER #": "Automatic debit",
+  "DU HOC CANADA SOS VU NGOC MINH THU MBBANK IBFT": "Student Canada SOS Vu Ngoc Minh Thu paid",
+  "MBVCB # #BFTVGLZEBKGM HUYNH LAM GIA MINH NOP VISA CANDANA CT TU # HUYNH THI THANH TUYEN TOI # CHI NHANH CONG TY CO PHAN STU VIEW OVERSEAS SERVICE TAI SHINHAN HUYNH THI THANH TUYEN": "Student Huynh Lam Gia Minh paid",
+  "MBVCB # #BFTVGLZEICQT LE NGUYEN THUAN PHONG CT TU # LE NGUYEN THUAN TOI # CHI NHANH CONG TY CO PHAN STU VIEW OVERSEAS SERVICE TAI SHINHAN LE NGUYEN THUAN": "Student LE NGUYEN THUAN PHONG paid",
+  "MBVCB # #BFTVGLZVIFN5 CHAU NGUYEN CHUYEN KHOAN NHANH QUA ZALO CT TU # NGUYEN HOANG MINH CHAU TOI # CHI NHANH CONG TY CO PHAN STU VIEW OVERSEAS SERVICE TAI SHINHAN NGUYEN HOANG MINH CHAU": "Student Tran Khanh Duy paid",
+  "PLS CONVERT INTO VND # SOS INTERNATIONAL GROUP": "SOS Korea sent to Vietnam",
+  "SOS COC TIEN THUE SANH NGAY 21 12 CTY BAO SON": "Deposit hotel for event 21/12 Ha Noi",
+  "SOS THANH TOAN DICH VU LUAT TRI NAM": "Add event function to license by LUAT TRI NAM",
+  "SOS THANH TOAN TIEN NUOC HAI NAM SO HD #": "Mineral water",
+  "SOS THANH TOAN TIEN QUANG CAO LIME PEOPLE T12 # SO HD 21": "Advertising fee to Lime",
+  "THANH TOAN LUONG THANG 11 # 6 GD #": "Salary Nov",
+  "THANH TOAN TIEN QUANG CAO T12 # LIME SO HD 22": "Advertising fee to Lime"
+ },
  "tuDienCsv": "tu_khoa,tieng_anh\nA-OTP,Corporate online A-OTP annual fee\nGIAO DICH PHI,Bank fee\nLAI TIEN GUI|DDA INTEREST,Deposit interest\nKHAN GIAY,Reimbursement: paper towels\nBANG KEO,Reimbursement: adhesive tape\nTIEP KHACH,Reimbursement: client entertainment\nNUOC UONG|NUOC SUOI,Drinking water\nIN CHAT LUONG|TIEN IN|PRINT,Printing costs\nBILL PAYMENT,Phone bill\nBHXH,Social insurance contribution\nCTV MC,MC fee\nPHIEN DICH,Interpreter fee\nCTV PHOTO,Photographer fee\nDICH THUAT,Translation fee\nVE MAY BAY|MA PNR,Flight ticket\nTHUE XE,Car rental\nTHUE VP,Office rent\nTIEN DIEN,Electricity bill\nCPN,Courier fee\nNTDT,Tax payment\nRUT TIEN,Cash withdrawal\nQUANG CAO|DV QC,Advertising fee\nMKT FEE|MARKETING FEE|PROMOTION FEE,Marketing fee received\nCHUYEN TIEN NOI BO,Internal transfer\nTU DONG CHUYEN KHOAN|CREDIT PAYMENT,Automatic debit\nHOAN UNG,Reimbursement\nHOAN TIEN,Refund\nSUWON,Suwon book"
 }
