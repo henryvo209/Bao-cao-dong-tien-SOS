@@ -35,7 +35,7 @@ small{color:#666}
 </details>
 
 <div class="hop">
-  <div id="vung"><p>Kéo thả <b>tất cả</b> file sao kê (.xlsx: SHB, MB, hoặc <b>ảnh chụp sao kê</b> .png/.jpg) vào đây, hoặc bấm nút bên dưới rồi chọn nhiều file cùng lúc</p>
+  <div id="vung"><p>Kéo thả <b>tất cả</b> file sao kê (.xlsx: SHB, MB, hoặc <b>ảnh chụp sao kê</b> .png/.jpg) vào đây, hoặc chụp màn hình rồi <b>bấm Ctrl+V</b> để dán ảnh, hoặc bấm nút bên dưới rồi chọn nhiều file cùng lúc</p>
   <button onclick="document.getElementById('chonFile').click()">Chọn file sao kê…</button>
   <div id="ocrTrangThai" style="font-size:13px;color:#555;margin-top:8px"></div>
   <input type="file" id="chonFile" accept=".xlsx,.png,.jpg,.jpeg,.webp,image/*" multiple hidden></div>
@@ -162,7 +162,7 @@ const RE_TIEN = /[+\-\u2212]?\s?\d{1,3}(?:[.,]\d{3})+(?!\d)/g;
 function docVanBanAnh(dong, namMacDinh) {
   const rows = []; const canhBao = []; let boQua = 0;
   for (const raw of dong) {
-    const t = String(raw).replace(/\u2212/g, '-').trim(); if (!t) continue;
+    const t = String(raw).replace(/\u2212/g, '-').replace(/(\d)([.,])\s+(\d{3})(?!\d)/g, '$1$2$3').replace(/(\d)\s+([.,]\d{3})(?!\d)/g, '$1$2').trim(); if (!t) continue;
     let m = t.match(/(?<!\d)(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})(?!\d)/), nam;
     if (m) nam = m[3].length === 2 ? 2000 + +m[3] : +m[3];
     else { m = t.slice(0, 12).match(/^(\d{1,2})[\/\-.](\d{1,2})(?![\d:])/); if (m) nam = namMacDinh; }
@@ -398,12 +398,17 @@ if (typeof document !== 'undefined') (function () {
   }
   async function phongToAnh(file) {          // phóng ảnh nhỏ lên để OCR rõ hơn
     const bm = await createImageBitmap(file);
-    const k = bm.width < 1600 ? Math.min(3, 1600 / bm.width) : 1;
+    const k = bm.width < 2200 ? Math.min(3, 2200 / bm.width) : 1;
     const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bm, 0, 0, c.width, c.height);
+    const im = g.getImageData(0, 0, c.width, c.height), d = im.data; let tong = 0;      // xám hoá; nền tối thì đảo màu; kéo giãn tương phản
+    for (let i = 0; i < d.length; i += 4) { const y = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11); d[i] = y; tong += y; }
+    const toi = tong / (d.length / 4) < 110;
+    for (let i = 0; i < d.length; i += 4) { let y = toi ? 255 - d[i] : d[i]; y = Math.max(0, Math.min(255, (y - 128) * 1.4 + 128)); d[i] = d[i + 1] = d[i + 2] = y; }
+    g.putImageData(im, 0, 0);
     return c;
   }
-  async function docAnh(anh) {                // anh: mảng File ảnh -> parsed (gộp các ảnh cùng lượt thành 1 sao kê)
+  async function docAnh(anh) {                // anh: mảng File ảnh -> {dong, parsed}
     const T = await taiTesseract();
     const worker = await T.createWorker('eng');
     const dong = [];
@@ -414,9 +419,16 @@ if (typeof document !== 'undefined') (function () {
         dong.push(...data.text.split(/\r?\n/));
       }
     } finally { await worker.terminate(); $('ocrTrangThai').textContent = ''; }
-    const parsed = docVanBanAnh(dong, new Date().getFullYear());
-    parsed.canhBaoAnh.unshift('đọc từ ảnh bằng OCR – soát lại từng dòng và số tiền trước khi dùng');
-    return parsed;
+    try {
+      const parsed = docVanBanAnh(dong, new Date().getFullYear());
+      parsed.canhBaoAnh.unshift('đọc từ ảnh bằng OCR – soát lại từng dòng và số tiền trước khi dùng');
+      return { dong, parsed };
+    } catch (e) { e.vanBan = dong.join('\n'); throw e; }
+  }
+  function hienVanBanOcr(vb) {
+    const d = document.createElement('details'); d.open = true;
+    d.innerHTML = '<summary>Chữ OCR đọc được từ ảnh (gửi cho Claude để chỉnh)</summary><textarea readonly></textarea>';
+    d.querySelector('textarea').value = vb; $('ocrTrangThai').replaceChildren(d);
   }
 
   function themFile(list) {
@@ -424,10 +436,10 @@ if (typeof document !== 'undefined') (function () {
     const xlsx = ds.filter(f => !laAnh(f));
     const viecAnh = anh.length ? (async () => {
       try {
-        const parsed = await docAnh(anh);
+        const { dong, parsed } = await docAnh(anh);
         const ten = anh.length === 1 ? anh[0].name : `${anh[0].name} (+${anh.length - 1} ảnh)`;
-        files.push({ ten, parsed, tk: doanTaiKhoan(anh.map(f => f.name).join(' '), parsed), taiNgay: Math.max(...anh.map(f => f.lastModified)) });
-      } catch (e) { alert(`Không đọc được ảnh: ${e.message}`); }
+        files.push({ ten, parsed, dong, anh: true, tk: doanTaiKhoan(anh.map(f => f.name).join(' '), parsed), taiNgay: Math.max(...anh.map(f => f.lastModified)) });
+      } catch (e) { if (e.vanBan !== undefined) hienVanBanOcr(e.vanBan || '(trống – OCR không đọc ra chữ nào)'); alert(`Không đọc được ảnh: ${e.message}`); }
     })() : Promise.resolve();
     return Promise.all([viecAnh, ...xlsx.map(async f => {
       try {
@@ -440,6 +452,13 @@ if (typeof document !== 'undefined') (function () {
     })]).then(veFiles);
   }
   $('chonFile').addEventListener('change', e => { themFile(e.target.files); e.target.value = ''; });
+  document.addEventListener('paste', e => {                 // chụp màn hình rồi Ctrl+V vào bất kỳ đâu trên trang
+    const anh = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => /^image\//.test(f.type));
+    if (!anh.length || (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) return;
+    e.preventDefault();
+    const t = new Date().toTimeString().slice(0, 8).replace(/:/g, '');
+    themFile(anh.map((f, i) => new File([f], `Anh-dan-${t}-${i + 1}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: f.type, lastModified: Date.now() })));
+  });
   const vung = $('vung');
   ['dragover', 'dragenter'].forEach(ev => vung.addEventListener(ev, e => { e.preventDefault(); vung.classList.add('keo'); }));
   ['dragleave', 'drop'].forEach(ev => vung.addEventListener(ev, e => { e.preventDefault(); vung.classList.remove('keo'); }));
@@ -478,9 +497,13 @@ if (typeof document !== 'undefined') (function () {
     ketQua = []; const nhatKy = []; kyTu = tu; kyDen = den;
     for (const ten of TAI_KHOAN) {
       const fs = files.filter(f => f.tk === ten);
-      if (fs.length > 1) nhatKy.push(`⚠ ${ten} có ${fs.length} file – chỉ dùng file cuối: ${fs[fs.length - 1].ten}`);
       if (!fs.length) { nhatKy.push(`⚠ Chưa có sao kê cho ${ten} – bỏ qua`); continue; }
-      const f = fs[fs.length - 1];
+      let f = fs[fs.length - 1];
+      if (fs.length > 1 && fs.every(x => x.anh)) {          // nhiều ảnh cùng tài khoản -> ghép theo thứ tự nạp
+        try { f = { ...f, parsed: docVanBanAnh(fs.flatMap(x => x.dong), new Date().getFullYear()) };
+          f.parsed.canhBaoAnh.unshift('đọc từ ảnh bằng OCR – soát lại từng dòng và số tiền trước khi dùng');
+          nhatKy.push(`ℹ ${ten}: ghép ${fs.length} ảnh theo thứ tự đã nạp`); } catch (e) { f = fs[fs.length - 1]; }
+      } else if (fs.length > 1) nhatKy.push(`⚠ ${ten} có ${fs.length} file – chỉ dùng file cuối: ${fs[fs.length - 1].ten}`);
       const kq = xuLyTaiKhoan(f.parsed, tu, den, tuDien, luu);
       const ngTai = new Date(f.taiNgay), nt = d2n(ngTai.getFullYear(), ngTai.getMonth() + 1, ngTai.getDate());
       if (nt < den) kq.canhBao.push(`file tải ngày ${fmtNgay(nt).slice(0, 5)}, trước ngày cuối kỳ – nên tải lại`);
